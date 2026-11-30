@@ -1,13 +1,15 @@
-import React from 'react'
-import ReactDOM from 'react-dom/client'
-import { ClerkProvider } from '@clerk/clerk-react'
-import App from './App.jsx'
-import './index.css'
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import { ClerkProvider } from '@clerk/react';
+import App from './App.jsx';
+import './index.css';
 
-const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
+const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
 
 if (!PUBLISHABLE_KEY) {
-  console.warn("Clerk Publishable Key is missing from env. Please define VITE_CLERK_PUBLISHABLE_KEY in your frontend .env file.");
+  console.warn(
+    'Clerk Publishable Key is missing from env. Please define VITE_CLERK_PUBLISHABLE_KEY in your frontend .env file.'
+  );
 }
 
 ReactDOM.createRoot(document.getElementById('root')).render(
@@ -15,5 +17,5 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <ClerkProvider publishableKey={PUBLISHABLE_KEY || 'missing_key'}>
       <App />
     </ClerkProvider>
-  </React.StrictMode>,
-)
+  </React.StrictMode>
+);

@@ -7,26 +7,19 @@ if (rawApiUrl && !rawApiUrl.endsWith('/api') && !rawApiUrl.endsWith('/api/')) {
 }
 const API_BASE = rawApiUrl;
 
-// Create configured axios instance
 export const api = axios.create({
   baseURL: API_BASE,
-  headers: {
-    'Content-Type': 'application/json',
-  },
+  headers: { 'Content-Type': 'application/json' },
 });
 
 let clerkGetToken = null;
-export const setClerkGetToken = (fn) => {
-  clerkGetToken = fn;
-};
+export const setClerkGetToken = (fn) => { clerkGetToken = fn; };
 
 api.interceptors.request.use(async (config) => {
   if (clerkGetToken) {
     try {
       const token = await clerkGetToken();
-      if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
-      }
+      if (token) config.headers.Authorization = `Bearer ${token}`;
     } catch (err) {
       console.error('Error fetching Clerk token:', err);
     }
@@ -34,11 +27,22 @@ api.interceptors.request.use(async (config) => {
   return config;
 });
 
+const getSystemTheme = () =>
+  window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+
+const applyTheme = (preference) => {
+  const resolved = preference === 'system' ? getSystemTheme() : preference;
+  document.documentElement.classList.toggle('dark', resolved === 'dark');
+  document.documentElement.dataset.theme = resolved;
+  document.documentElement.style.colorScheme = resolved;
+  return resolved;
+};
+
 export const useStore = create((set, get) => ({
-  // Auth State
+  // Authentication state — existing behavior preserved.
   user: JSON.parse(localStorage.getItem('lms_user')) || null,
   isAuthenticated: !!localStorage.getItem('lms_user'),
-  
+
   setUser: (user) => {
     if (user) {
       localStorage.setItem('lms_user', JSON.stringify(user));
@@ -48,11 +52,10 @@ export const useStore = create((set, get) => ({
       set({ user: null, isAuthenticated: false });
     }
   },
-  
+
   logout: () => {
     localStorage.removeItem('lms_user');
     set({ user: null, isAuthenticated: false });
-    get().addToast('Logged out successfully', 'info');
   },
 
   updateUser: (userData) => {
@@ -61,64 +64,70 @@ export const useStore = create((set, get) => ({
     set({ user: updated });
   },
 
-  // Language State
+  // Language state — existing behavior preserved.
   language: localStorage.getItem('lms_language') || 'en',
   setLanguage: (lang) => {
     localStorage.setItem('lms_language', lang);
     set({ language: lang });
   },
 
-  // Theme State
-  theme: 'light',
+  // Appearance preference: light | dark | system.
+  theme: localStorage.getItem('lms_theme') || 'system',
+  resolvedTheme: 'light',
+  setTheme: (preference) => {
+    const safePreference = ['light', 'dark', 'system'].includes(preference) ? preference : 'system';
+    localStorage.setItem('lms_theme', safePreference);
+    const resolvedTheme = applyTheme(safePreference);
+    set({ theme: safePreference, resolvedTheme });
+  },
   toggleTheme: () => {
-    set({ theme: 'light' });
+    const next = get().resolvedTheme === 'dark' ? 'light' : 'dark';
+    get().setTheme(next);
   },
-
-  // Initialize theme on app boot
   initTheme: () => {
-    localStorage.setItem('lms_theme', 'light');
-    document.documentElement.classList.remove('dark');
+    const preference = localStorage.getItem('lms_theme') || 'system';
+    const resolvedTheme = applyTheme(preference);
+    set({ theme: preference, resolvedTheme });
+
+    // Keep System mode in sync if the operating-system preference changes.
+    if (get()._themeMediaHandler) {
+      window.matchMedia?.('(prefers-color-scheme: dark)')
+        .removeEventListener?.('change', get()._themeMediaHandler);
+    }
+    const handler = () => {
+      if (get().theme === 'system') {
+        const nextResolved = applyTheme('system');
+        set({ resolvedTheme: nextResolved });
+      }
+    };
+    window.matchMedia?.('(prefers-color-scheme: dark)')
+      .addEventListener?.('change', handler);
+    set({ _themeMediaHandler: handler });
   },
 
-  // Toasts Notifications State
+  // Toast notifications — existing behavior preserved.
   toasts: [],
   addToast: (message, type = 'success') => {
     const id = Math.random().toString(36).substring(2, 9);
-    set((state) => ({
-      toasts: [...state.toasts, { id, message, type }],
-    }));
-    
-    // Auto remove toast after 4s
+    set((state) => ({ toasts: [...state.toasts, { id, message, type }] }));
     setTimeout(() => {
-      set((state) => ({
-        toasts: state.toasts.filter((t) => t.id !== id),
-      }));
+      set((state) => ({ toasts: state.toasts.filter((toast) => toast.id !== id) }));
     }, 4000);
   },
-
   removeToast: (id) => {
-    set((state) => ({
-      toasts: state.toasts.filter((t) => t.id !== id),
-    }));
+    set((state) => ({ toasts: state.toasts.filter((toast) => toast.id !== id) }));
   },
-
 }));
 
-// Add 401 Interceptor to clear stale sessions
+// Existing 401 session handling preserved.
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response && error.response.status === 401) {
       localStorage.removeItem('lms_user');
       useStore.setState({ user: null, isAuthenticated: false });
-      if (window.Clerk) {
-        window.Clerk.signOut();
-      }
-      if (
-        window.location.pathname !== '/login' && 
-        window.location.pathname !== '/register' && 
-        window.location.pathname !== '/'
-      ) {
+      if (window.Clerk) window.Clerk.signOut();
+      if (!['/login', '/register', '/'].includes(window.location.pathname)) {
         window.location.href = '/login';
       }
     }

@@ -50,7 +50,7 @@ A modern, enterprise-grade Learning Management System (LMS) designed for governm
 ### Frontend
 - **Framework**: React.js & Vite
 - **Styling & Theme**: Tailwind CSS & Vanilla CSS HSL tokens (Rajasthan Navy & Gold)
-- **Authentication**: `@clerk/clerk-react`
+- **Authentication**: `@clerk/react`
 - **State Management**: Zustand
 - **Media Player**: React Player
 - **Icons**: Lucide Icons

@@ -1,5 +1,4 @@
-import React from 'react';
-import { SignIn, SignUp } from '@clerk/clerk-react';
+import { SignIn, SignUp } from '@clerk/react';
 import { Shield, Award, BookOpen, Globe, ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from '../utils/translations';

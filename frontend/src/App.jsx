@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { useAuth, useUser } from '@clerk/clerk-react';
+import { useAuth, useUser } from '@clerk/react';
 import { useStore, api, setClerkGetToken } from './store/useStore';
 
 // Layout & global components
@@ -192,7 +192,7 @@ function RouteWrapper() {
 export default function App() {
   return (
     <Router>
-      <div className="min-h-screen bg-[#0C0E14]">
+      <div className="min-h-screen bg-(--app-bg) text-(--text-primary) transition-colors duration-200">
         <ClerkSyncManager>
           <RouteWrapper />
         </ClerkSyncManager>
