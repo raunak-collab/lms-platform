@@ -31,6 +31,8 @@ import {
 } from 'lucide-react';
 import { api, useStore } from '../store/useStore';
 
+import Dropdown from '../components/common/Dropdown.jsx';
+
 const panelMotion = {
   hidden: { opacity: 0, x: 35 },
   visible: {
@@ -385,11 +387,11 @@ export default function BlogManagement() {
     cat === 'All'
       ? articles.length
       : articles.filter(
-          (a) =>
-            (a.category || '').toLowerCase() === cat.toLowerCase() ||
-            (cat === 'AI' &&
-              (a.category || '').toLowerCase().includes('intelligence'))
-        ).length;
+        (a) =>
+          (a.category || '').toLowerCase() === cat.toLowerCase() ||
+          (cat === 'AI' &&
+            (a.category || '').toLowerCase().includes('intelligence'))
+      ).length;
 
   const allCurrentPageSelected =
     paginatedArticles.length > 0 &&
@@ -536,13 +538,12 @@ export default function BlogManagement() {
                         : '0%',
                   }}
                   transition={{ duration: 0.7, delay: 0.2 }}
-                  className={`h-full rounded-full ${
-                    index === 0
-                      ? 'bg-(--primary)'
-                      : index === 1
-                        ? 'bg-emerald-500'
-                        : 'bg-(--accent)'
-                  }`}
+                  className={`h-full rounded-full ${index === 0
+                    ? 'bg-(--primary)'
+                    : index === 1
+                      ? 'bg-emerald-500'
+                      : 'bg-(--accent)'
+                    }`}
                 />
               </div>
             </motion.div>
@@ -564,19 +565,17 @@ export default function BlogManagement() {
                   setCurrentPage(1);
                   setSelectedArticleIds([]);
                 }}
-                className={`flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all duration-200 ${
-                  selectedCategory === cat
-                    ? 'bg-(--surface) text-(--primary) shadow-sm'
-                    : 'text-(--text-secondary) hover:text-(--text-primary)'
-                }`}
+                className={`flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-all duration-200 ${selectedCategory === cat
+                  ? 'bg-(--surface) text-(--primary) shadow-sm'
+                  : 'text-(--text-secondary) hover:text-(--text-primary)'
+                  }`}
               >
                 {cat}
                 <span
-                  className={`rounded-md px-1.5 py-0.5 text-[10px] ${
-                    selectedCategory === cat
-                      ? 'bg-(--primary)/10 text-(--primary)'
-                      : 'bg-(--surface) text-(--text-muted)'
-                  }`}
+                  className={`rounded-md px-1.5 py-0.5 text-[10px] ${selectedCategory === cat
+                    ? 'bg-(--primary)/10 text-(--primary)'
+                    : 'bg-(--surface) text-(--text-muted)'
+                    }`}
                 >
                   {categoryCount(cat)}
                 </span>
@@ -611,31 +610,37 @@ export default function BlogManagement() {
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <select
-              value={selectedStatus}
-              onChange={(e) => {
-                setSelectedStatus(e.target.value);
-                setCurrentPage(1);
-                setSelectedArticleIds([]);
-              }}
-              className="min-w-36 rounded-xl border border-(--border) bg-(--surface-muted) px-3 py-2.5 text-xs font-medium text-(--text-primary) outline-none transition-all focus:border-(--primary) focus:ring-4 focus:ring-(--primary)/10"
-            >
-              <option value="All">All Statuses</option>
-              <option value="Published">Published</option>
-              <option value="Draft">Drafts</option>
-            </select>
+            <div className="min-w-36">
+              <Dropdown
+                value={selectedStatus}
+                onChange={(value) => {
+                  setSelectedStatus(value);
+                  setCurrentPage(1);
+                  setSelectedArticleIds([]);
+                }}
+                placeholder="Select status"
+                options={[
+                  { value: 'All', label: 'All Statuses' },
+                  { value: 'Published', label: 'Published' },
+                  { value: 'Draft', label: 'Drafts' },
+                ]}
+              />
+            </div>
 
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              className="min-w-40 rounded-xl border border-(--border) bg-(--surface-muted) px-3 py-2.5 text-xs font-medium text-(--text-primary) outline-none transition-all focus:border-(--primary) focus:ring-4 focus:ring-(--primary)/10"
-            >
-              <option value="newest">Newest First</option>
-              <option value="oldest">Oldest First</option>
-              <option value="updated">Recently Updated</option>
-              <option value="title-asc">Title A-Z</option>
-              <option value="title-desc">Title Z-A</option>
-            </select>
+            <div className="min-w-40">
+              <Dropdown
+                value={sortBy}
+                onChange={setSortBy}
+                placeholder="Sort articles"
+                options={[
+                  { value: 'newest', label: 'Newest First' },
+                  { value: 'oldest', label: 'Oldest First' },
+                  { value: 'updated', label: 'Recently Updated' },
+                  { value: 'title-asc', label: 'Title A-Z' },
+                  { value: 'title-desc', label: 'Title Z-A' },
+                ]}
+              />
+            </div>
           </div>
         </div>
       </section>
@@ -708,11 +713,10 @@ export default function BlogManagement() {
                       initial={{ opacity: 0, y: 7 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: index * 0.035 }}
-                      className={`group transition-colors hover:bg-(--surface-muted)/60 ${
-                        selectedArticleIds.includes(art.id)
-                          ? 'bg-(--primary)/5'
-                          : ''
-                      }`}
+                      className={`group transition-colors hover:bg-(--surface-muted)/60 ${selectedArticleIds.includes(art.id)
+                        ? 'bg-(--primary)/5'
+                        : ''
+                        }`}
                     >
                       <td className="px-5 py-4 text-center">
                         <input
@@ -774,11 +778,10 @@ export default function BlogManagement() {
                         <button
                           type="button"
                           onClick={() => handleTogglePublish(art)}
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[10px] font-bold transition-all hover:scale-[1.03] ${
-                            art.published
-                              ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-500'
-                              : 'border-(--accent)/25 bg-(--accent)/10 text-(--accent)'
-                          }`}
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[10px] font-bold transition-all hover:scale-[1.03] ${art.published
+                            ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-500'
+                            : 'border-(--accent)/25 bg-(--accent)/10 text-(--accent)'
+                            }`}
                           title="Click to change publication status"
                         >
                           {art.published ? (
@@ -864,11 +867,10 @@ export default function BlogManagement() {
                         key={page}
                         type="button"
                         onClick={() => setCurrentPage(page)}
-                        className={`h-8 min-w-8 rounded-lg px-2 text-xs font-bold transition-all ${
-                          currentPage === page
-                            ? 'bg-(--primary) text-white shadow-md shadow-(--primary)/20'
-                            : 'border border-(--border) text-(--text-secondary) hover:bg-(--surface-muted)'
-                        }`}
+                        className={`h-8 min-w-8 rounded-lg px-2 text-xs font-bold transition-all ${currentPage === page
+                          ? 'bg-(--primary) text-white shadow-md shadow-(--primary)/20'
+                          : 'border border-(--border) text-(--text-secondary) hover:bg-(--surface-muted)'
+                          }`}
                       >
                         {page}
                       </button>
@@ -1017,10 +1019,9 @@ export default function BlogManagement() {
               <p className="mt-2 text-sm leading-6 text-(--text-secondary)">
                 {deleteConfirmId === 'bulk'
                   ? `You are about to permanently delete ${selectedArticleIds.length} selected articles.`
-                  : `You are about to permanently delete "${
-                      articles.find((a) => a.id === deleteConfirmId)?.title ||
-                      'this article'
-                    }".`}
+                  : `You are about to permanently delete "${articles.find((a) => a.id === deleteConfirmId)?.title ||
+                  'this article'
+                  }".`}
                 {' '}This action cannot be undone.
               </p>
 
@@ -1105,11 +1106,10 @@ export default function BlogManagement() {
                   </span>
 
                   <span
-                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[10px] font-semibold ${
-                      previewArticle.published
-                        ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-500'
-                        : 'border-(--accent)/20 bg-(--accent)/10 text-(--accent)'
-                    }`}
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[10px] font-semibold ${previewArticle.published
+                      ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-500'
+                      : 'border-(--accent)/20 bg-(--accent)/10 text-(--accent)'
+                      }`}
                   >
                     {previewArticle.published ? (
                       <Check size={12} />
@@ -1303,15 +1303,16 @@ export default function BlogManagement() {
                         Category Track <span className="text-red-500">*</span>
                       </label>
 
-                      <select
+                      <Dropdown
                         value={category}
-                        onChange={(e) => setCategory(e.target.value)}
-                        className="w-full rounded-xl border border-(--border) bg-(--surface-muted) px-4 py-3 text-sm text-(--text-primary) outline-none transition-all focus:border-(--primary) focus:ring-4 focus:ring-(--primary)/10"
-                      >
-                        <option value="AI">AI (Artificial Intelligence)</option>
-                        <option value="Cybersecurity">Cybersecurity</option>
-                        <option value="General">General Technology</option>
-                      </select>
+                        onChange={setCategory}
+                        placeholder="Select category"
+                        options={[
+                          { value: 'AI', label: 'AI (Artificial Intelligence)' },
+                          { value: 'Cybersecurity', label: 'Cybersecurity' },
+                          { value: 'General', label: 'General Technology' },
+                        ]}
+                      />
                     </div>
 
                     <div className="space-y-2">
@@ -1408,11 +1409,10 @@ export default function BlogManagement() {
                           Publish immediately
                         </span>
                         <span
-                          className={`rounded-md px-2 py-0.5 text-[9px] font-bold ${
-                            published
-                              ? 'bg-emerald-500/10 text-emerald-500'
-                              : 'bg-(--accent)/10 text-(--accent)'
-                          }`}
+                          className={`rounded-md px-2 py-0.5 text-[9px] font-bold ${published
+                            ? 'bg-emerald-500/10 text-emerald-500'
+                            : 'bg-(--accent)/10 text-(--accent)'
+                            }`}
                         >
                           {published ? 'PUBLISHED' : 'DRAFT'}
                         </span>

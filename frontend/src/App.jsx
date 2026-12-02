@@ -41,83 +41,117 @@ function PublicRoute({ children }) {
   return !isAuthenticated ? children : <Navigate to="/dashboard" replace />;
 }
 
+
 // Clerk State Synchronization Manager
 function ClerkSyncManager({ children }) {
   const { isLoaded, isSignedIn, getToken, signOut } = useAuth();
-  const { user: clerkUser } = useUser();
   const { setUser } = useStore();
   const [syncing, setSyncing] = useState(true);
   const [syncError, setSyncError] = useState(false);
-  const location = useLocation();
 
-  // Single effect: set the token first, THEN sync — avoids the race condition
-  // where syncUser fires before clerkGetToken is populated
   useEffect(() => {
-    // Always keep the module-level ref fresh
     setClerkGetToken(getToken);
 
     if (!isLoaded) return;
+
+    let cancelled = false;
 
     if (!isSignedIn) {
       setUser(null);
       setSyncError(false);
       setSyncing(false);
-      return;
+
+      return () => {
+        cancelled = true;
+      };
     }
 
-    const syncUser = async (retries = 1) => {
-      try {
-        // Pass getToken directly so we don't rely on the module ref timing
-        const token = await getToken();
-        const res = await api.get('/auth/profile', {
-          headers: token ? { Authorization: `Bearer ${token}` } : {}
-        });
-        setUser(res.data);
-        setSyncError(false);
-      } catch (err) {
-        if (retries > 0) {
-          // Wait 1.5s then retry once (handles cold backend starts)
-          await new Promise(r => setTimeout(r, 1500));
-          return syncUser(retries - 1);
+    // IMPORTANT: Start synchronization before protected routes render.
+    setSyncing(true);
+    setSyncError(false);
+
+    const syncUser = async () => {
+      let lastError;
+
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const token = await getToken();
+
+          if (!token) {
+            throw new Error('Clerk authentication token is missing.');
+          }
+
+          const res = await api.get('/auth/profile', {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          });
+
+          if (cancelled) return;
+
+          setUser(res.data);
+          setSyncError(false);
+          return;
+        } catch (error) {
+          lastError = error;
+
+          if (attempt === 0) {
+            await new Promise(resolve => setTimeout(resolve, 1500));
+          }
         }
-        console.error('Failed to sync user with database:', err);
+      }
+
+      if (!cancelled) {
+        console.error(
+          'Failed to sync Clerk user with database:',
+          lastError
+        );
+
         setUser(null);
         setSyncError(true);
-      } finally {
-        setSyncing(false);
       }
     };
 
-    syncUser();
-  }, [isLoaded, isSignedIn, getToken, clerkUser, setUser]);
+    syncUser().finally(() => {
+      if (!cancelled) {
+        setSyncing(false);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoaded, isSignedIn, getToken, setUser]);
 
   if (syncError) {
     return (
-      <div className="min-h-screen bg-[#f4f6fb] flex flex-col items-center justify-center gap-4 text-center p-6 font-sans">
-        <div className="max-w-md bg-white border border-[#dde3f0] p-8 rounded-2xl space-y-4 shadow-xl">
-          <div className="w-14 h-14 rounded-xl bg-red-50 border border-red-100 flex items-center justify-center mx-auto">
-            <span className="text-2xl">⚠️</span>
-          </div>
-          <p className="font-bold text-[#1a1a2e] text-[16px]">Account Synchronization Failed</p>
-          <p className="text-[13px] text-[#5a6a8a] leading-relaxed">
-            We authenticated your session with Clerk, but could not link it to a user account in the database.
+      <div className="min-h-screen flex items-center justify-center p-6">
+        <div className="max-w-md bg-(--surface) border border-(--border) p-8 rounded-2xl text-center space-y-4">
+          <div className="text-3xl">⚠️</div>
+
+          <h2 className="font-bold text-(--text-primary)">
+            Account Synchronization Failed
+          </h2>
+
+          <p className="text-sm text-(--text-secondary)">
+            Your Clerk session is authenticated, but your
+            application account could not be synchronized.
           </p>
-          <p className="text-[11px] text-[#5a6a8a] leading-relaxed bg-[#f4f6fb] p-3 rounded-lg border border-[#dde3f0] text-left">
-            <strong>Possible cause:</strong> The backend is unable to connect to the PostgreSQL database on Neon, or Clerk secret keys are misconfigured. Check backend logs.
-          </p>
+
           <button
             onClick={async () => {
               try {
                 await signOut();
-              } catch (e) {
-                console.error(e);
+              } catch (error) {
+                console.error(error);
               }
+
               setUser(null);
               setSyncError(false);
               setSyncing(false);
               window.location.href = '/login';
             }}
-            className="w-full py-3 bg-[#1a3c8f] hover:bg-[#122c6e] text-white rounded-lg text-[14px] font-bold transition-colors cursor-pointer"
+            className="w-full py-3 bg-(--primary) text-white rounded-xl font-bold"
           >
             Sign Out & Reset
           </button>
@@ -126,13 +160,15 @@ function ClerkSyncManager({ children }) {
     );
   }
 
-  const isPublicRoute = ['/', '/login', '/register'].includes(location.pathname);
-
-  if (!isLoaded || (syncing && !isPublicRoute)) {
+  // Wait for backend synchronization on ALL routes,
+  // including login and registration when already signed in.
+  if (!isLoaded || (isSignedIn && syncing)) {
     return (
-      <div className="min-h-screen bg-[#f4f6fb] flex flex-col items-center justify-center gap-3">
-        <div className="w-10 h-10 border-4 border-[#1a3c8f] border-t-transparent rounded-full animate-spin" />
-        <p className="text-[13px] text-[#5a6a8a] font-medium">Loading Suraksha.AI…</p>
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3">
+        <div className="w-10 h-10 border-4 border-(--primary) border-t-transparent rounded-full animate-spin" />
+        <p className="text-sm text-(--text-secondary)">
+          Loading Suraksha.AI...
+        </p>
       </div>
     );
   }
@@ -140,11 +176,12 @@ function ClerkSyncManager({ children }) {
   return children;
 }
 
+
 // Inner wrapper to conditionally display Sidebar based on active route
 function RouteWrapper() {
   const location = useLocation();
   const { initTheme } = useStore();
-  
+
   // Initialize theme on app boot
   useEffect(() => {
     initTheme();
@@ -158,9 +195,23 @@ function RouteWrapper() {
       <Routes>
         {/* Public Routes */}
         <Route path="/" element={<LandingPage />} />
-        <Route path="/login" element={<PublicRoute><AuthPages isRegisterInitial={false} /></PublicRoute>} />
+        <Route
+          path="/login"
+          element={
+            <PublicRoute>
+              <AuthPages isRegisterInitial={false} />
+            </PublicRoute>
+          }
+        />
 
-        <Route path="/register" element={<PublicRoute><AuthPages isRegisterInitial={true} /></PublicRoute>} />
+        <Route
+          path="/register"
+          element={
+            <PublicRoute>
+              <AuthPages isRegisterInitial={true} />
+            </PublicRoute>
+          }
+        />
 
         {/* Protected Learner Routes */}
         <Route path="/dashboard" element={<ProtectedRoute><UserDashboard /></ProtectedRoute>} />
@@ -196,7 +247,7 @@ export default function App() {
         <ClerkSyncManager>
           <RouteWrapper />
         </ClerkSyncManager>
-        
+
         {/* Global Floating Components */}
         <NotificationToast />
       </div>

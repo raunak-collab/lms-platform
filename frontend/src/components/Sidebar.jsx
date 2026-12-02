@@ -88,6 +88,18 @@ export default function Sidebar({ children }) {
       description: 'Learning resources',
     },
     {
+      name: t('nav.courses'),
+      path: '/library',
+      icon: BookOpen,
+      description: 'Explore courses',
+    },
+     {
+      name: t('nav.certificates'),
+      path: '/certificates',
+      icon: Award,
+      description: 'Your achievements',
+    },
+    {
       name: t('nav.manageBlogs'),
       path: '/admin/blogs',
       icon: PenSquare,
@@ -345,25 +357,6 @@ export default function Sidebar({ children }) {
         </nav>
 
 
-        {!isAdmin && (
-          <div className={`${collapsed ? 'lg:hidden' : 'block'} mt-8 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)] p-4`}>
-            <div className="mb-2 flex items-center gap-2 text-[var(--primary)]">
-              <Sparkles size={15} />
-              <span className="text-[11px] font-bold text-[var(--text-primary)]">
-                Keep learning
-              </span>
-            </div>
-            <p className="text-[10px] leading-5 text-[var(--text-muted)]">
-              Build your knowledge in AI, cybersecurity and digital governance.
-            </p>
-            <Link
-              to="/library"
-              className="mt-3 inline-flex items-center gap-1 text-[10px] font-bold text-[var(--primary)] hover:gap-2"
-            >
-              Explore courses <ChevronRight size={13} />
-            </Link>
-          </div>
-        )}
       </div>
 
       {/* Sidebar account section */}

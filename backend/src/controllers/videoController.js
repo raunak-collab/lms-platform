@@ -412,7 +412,15 @@ export const uploadVideoFile = async (req, res) => {
       publicId: result.public_id
     });
   } catch (error) {
-    console.error('Cloudinary upload error:', error);
-    return res.status(500).json({ error: 'Failed to upload video file to Cloudinary' });
+    console.error('Cloudinary upload error:', {
+      message: error.message,
+      http_code: error.http_code,
+      name: error.name,
+      error: error.error,
+    });
+
+    return res.status(500).json({
+      error: 'Failed to upload video file to Cloudinary',
+    });
   }
 };

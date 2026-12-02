@@ -89,10 +89,10 @@ export default function VideoPlayer() {
   const [activeTab, setActiveTab] = useState('summary');
   const [newComment, setNewComment] = useState('');
   const [note, setNote] = useState('');
-  // const [bookmarks, setBookmarks] = useState([]);
-  // const [showCertificateModal, setShowCertificateModal] = useState(false);
+  const [bookmarks, setBookmarks] = useState([]);
+  const [showCertificateModal, setShowCertificateModal] = useState(false);
 
-  // const playerRef = useRef(null);
+  const playerRef = useRef(null);
 
   useEffect(() => {
     const fetchVideoDetails = async () => {
@@ -328,6 +328,8 @@ export default function VideoPlayer() {
             transition={{ duration: 0.4 }}
             className="overflow-hidden rounded-2xl border border-[var(--border)] bg-black shadow-[var(--shadow-elevated)]"
           >
+    
+
             <CustomPlayer
               video={video}
               onProgressUpdate={handleProgressUpdate}
@@ -664,11 +666,10 @@ export default function VideoPlayer() {
                     </div>
 
                     <div className="min-w-0 flex-1">
-                      <p className={`line-clamp-2 text-xs font-semibold leading-snug ${
-                        isActive
+                      <p className={`line-clamp-2 text-xs font-semibold leading-snug ${isActive
                           ? 'text-[var(--primary)]'
                           : 'text-[var(--text-primary)]'
-                      }`}>
+                        }`}>
                         {item.title}
                       </p>
 

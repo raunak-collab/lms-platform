@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { Play, Pause, Volume2, VolumeX, Maximize2, Minimize2, Rewind, FastForward, PlayCircle } from 'lucide-react';
 import { useStore, api } from '../store/useStore';
 
@@ -17,7 +17,7 @@ export default function CustomPlayer({ video, onProgressUpdate, onCompleted }) {
   const [showSpeedMenu, setShowSpeedMenu] = useState(false);
   const [resumePrompt, setResumePrompt] = useState(false);
   const [savedTime, setSavedTime] = useState(0);
-  
+
   const lastSavedTimeRef = useRef(0);
   const currentTimeRef = useRef(0);
 
@@ -91,45 +91,72 @@ export default function CustomPlayer({ video, onProgressUpdate, onCompleted }) {
   // Keyboard Shortcuts
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA') return;
-      
+      if (
+        document.activeElement?.tagName === 'INPUT' ||
+        document.activeElement?.tagName === 'TEXTAREA'
+      ) return;
+
       switch (e.key.toLowerCase()) {
         case ' ':
           e.preventDefault();
-          setPlaying((prev) => !prev);
+
+          if (resumePrompt) {
+            // Behave like the Resume button
+            if (playerRef.current) {
+              playerRef.current.currentTime = savedTime;
+              setPlayedSeconds(savedTime);
+              currentTimeRef.current = savedTime;
+              lastSavedTimeRef.current = savedTime;
+            }
+
+            setResumePrompt(false);
+            setPlaying(true);
+          } else {
+            setPlaying((prev) => !prev);
+          }
           break;
+
         case 'f':
           e.preventDefault();
           toggleFullscreen();
           break;
+
         case 'm':
           e.preventDefault();
           setMuted((prev) => !prev);
           break;
+
         case 'arrowright':
           e.preventDefault();
           seekForward(10);
           break;
+
         case 'arrowleft':
           e.preventDefault();
           seekBackward(10);
           break;
+
         case 'arrowup':
           e.preventDefault();
           setVolume((v) => Math.min(v + 0.1, 1));
           break;
+
         case 'arrowdown':
           e.preventDefault();
           setVolume((v) => Math.max(v - 0.1, 0));
           break;
+
         default:
           break;
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [resumePrompt, savedTime]);
 
   const handleMouseMove = () => {
     setShowControls(true);
@@ -295,14 +322,14 @@ export default function CustomPlayer({ video, onProgressUpdate, onCompleted }) {
   };
 
   return (
-    <div 
+    <div
       ref={playerContainerRef}
       onMouseMove={handleMouseMove}
-      className="relative aspect-video w-full rounded-2xl bg-black overflow-hidden border border-slate-700/40 shadow-2xl group"
+      className="relative aspect-video w-full rounded-2xl bg-black overflow-hidden shadow-2xl group"
     >
       {/* Resume modal overlay */}
       {resumePrompt && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-6">
+        <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-6">
           <div className="bg-slate-900 border border-slate-700/60 p-6 rounded-2xl max-w-sm w-full text-center shadow-xl">
             <PlayCircle className="w-12 h-12 text-indigo-400 mx-auto mb-4 animate-pulse" />
             <h3 className="text-xl font-bold text-white mb-2">Resume Watching?</h3>
@@ -327,29 +354,58 @@ export default function CustomPlayer({ video, onProgressUpdate, onCompleted }) {
         </div>
       )}
 
+
       {/* Actual HTML5 Video Player */}
       <video
         ref={playerRef}
-        src={video.videoUrl}
+        src={video?.videoUrl}
         className="absolute top-0 left-0 w-full h-full object-contain"
+        playsInline
+        preload="auto"
+        controls={false}
         onTimeUpdate={handleTimeUpdate}
-        onLoadedMetadata={handleLoadedMetadata}
+        onLoadedMetadata={(e) => {
+          const player = e.currentTarget;
+          setDuration(player.duration);
+        }}
+        onCanPlay={() => {
+          console.log('Video is ready to play');
+        }}
         onPause={handlePause}
         onEnded={handleEnded}
         onError={(e) => {
-          console.error('HTML5 video error:', e);
-          addToast('Video playback error: Check format support or network connection', 'danger');
+          const player = e.currentTarget;
+          const error = player.error;
+
+          const errorMessages = {
+            1: 'Video loading was aborted.',
+            2: 'Network error while loading video.',
+            3: 'Video decoding failed.',
+            4: 'Video source is missing or unsupported.',
+          };
+
+          console.error('HTML5 Video Error:', {
+            code: error?.code,
+            message: errorMessages[error?.code] || 'Unknown video error',
+            details: error?.message,
+            src: player.currentSrc,
+            networkState: player.networkState,
+            readyState: player.readyState,
+          });
+
+          addToast(
+            errorMessages[error?.code] || 'Video playback failed.',
+            'danger'
+          );
         }}
-        preload="auto"
-        controls={false}
       />
 
       {/* Controls Overlay */}
       {showControls && !resumePrompt && (
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-slate-950/45 flex flex-col justify-between p-4 z-10 transition-opacity duration-300">
           {/* Top Header */}
-          <div className="flex justify-between items-center text-white">
-            <h4 className="font-semibold text-lg drop-shadow truncate max-w-md">{video.title}</h4>
+          <div className="flex justify-between items-center">
+            <h4 className="font-semibold text-lg drop-shadow text-white truncate max-w-md">{video.title}</h4>
             <span className="text-xs bg-indigo-500/25 border border-indigo-500/30 px-3 py-1 rounded-full text-indigo-300 font-medium">
               {video.category}
             </span>
@@ -357,7 +413,7 @@ export default function CustomPlayer({ video, onProgressUpdate, onCompleted }) {
 
           {/* Center Play Button Overlay for Mobile */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <button 
+            <button
               onClick={handlePlayPause}
               className="w-16 h-16 rounded-full bg-indigo-600/90 text-white flex items-center justify-center shadow-lg pointer-events-auto transform transition active:scale-95 hover:bg-indigo-500 hover:scale-105 opacity-0 group-hover:opacity-100 duration-300"
             >
@@ -393,7 +449,7 @@ export default function CustomPlayer({ video, onProgressUpdate, onCompleted }) {
                 <button onClick={handlePlayPause} className="hover:text-indigo-400 transition-colors">
                   {playing ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
                 </button>
-                
+
                 <button onClick={() => seekBackward(10)} className="hover:text-indigo-400 transition-colors" title="Rewind 10s">
                   <Rewind className="w-5 h-5" />
                 </button>
@@ -428,16 +484,15 @@ export default function CustomPlayer({ video, onProgressUpdate, onCompleted }) {
                   >
                     {playbackRate}x
                   </button>
-                  
+
                   {showSpeedMenu && (
                     <div className="absolute bottom-8 right-0 bg-slate-900 border border-slate-700 rounded-lg p-1.5 flex flex-col gap-1 w-20 shadow-xl z-20">
                       {[0.5, 1.0, 1.25, 1.5, 2.0].map((rate) => (
                         <button
                           key={rate}
                           onClick={() => handlePlaybackRateChange(rate)}
-                          className={`text-xs font-semibold text-left px-2 py-1.5 rounded hover:bg-slate-800 transition-colors ${
-                            playbackRate === rate ? 'text-indigo-400 bg-indigo-500/10' : 'text-slate-300'
-                          }`}
+                          className={`text-xs font-semibold text-left px-2 py-1.5 rounded hover:bg-slate-800 transition-colors ${playbackRate === rate ? 'text-indigo-400 bg-indigo-500/10' : 'text-slate-300'
+                            }`}
                         >
                           {rate}x
                         </button>

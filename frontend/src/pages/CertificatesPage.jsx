@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import {
   Award,
@@ -191,6 +190,7 @@ function CertificateCard({
   title,
   description,
   stats,
+  isAdmin,
   earned,
   onOpenTest,
   onViewCertificate,
@@ -212,11 +212,10 @@ function CertificateCard({
       <div className="flex flex-1 flex-col p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div
-            className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl border ${
-              earned
-                ? 'border-amber-500/30 bg-amber-500/10 text-amber-500'
-                : 'border-[var(--border)] bg-[var(--surface-muted)] text-[var(--text-muted)]'
-            }`}
+            className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl border ${earned
+              ? 'border-amber-500/30 bg-amber-500/10 text-amber-500'
+              : 'border-[var(--border)] bg-[var(--surface-muted)] text-[var(--text-muted)]'
+              }`}
           >
             <Icon size={23} strokeWidth={1.8} />
           </div>
@@ -262,34 +261,39 @@ function CertificateCard({
             <p className="text-[9px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
               Certificate status
             </p>
+
             <p className={`mt-1 text-xs font-bold ${earned ? 'text-emerald-600' : 'text-[var(--text-primary)]'}`}>
               {earned ? t('certificates.earned') : t('certificates.locked')}
             </p>
           </div>
 
-          {earned ? (
-            <button
-              type="button"
-              onClick={() => onViewCertificate(isAI ? 'ai' : 'cyber')}
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-white transition-all hover:opacity-90"
-            >
-              <Eye size={14} />
-              {t('certificates.downloadPdf')}
-            </button>
-          ) : completedAll ? (
-            <AssessmentButton
-              category={category}
-              status={stats.testStatus}
-              onOpen={onOpenTest}
-              onView={onViewCertificate}
-              t={t}
-            />
-          ) : (
-            <span className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 text-[10px] font-bold text-[var(--text-secondary)]">
-              <BookOpen size={13} />
-              {stats.completed} / {stats.total} completed
-            </span>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {(earned || isAdmin) && (
+              <button
+                type="button"
+                onClick={() => onViewCertificate(isAI ? 'ai' : 'cyber')}
+                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[var(--primary)]/30 bg-[var(--primary-soft)] px-3.5 py-2 text-[10px] font-bold uppercase tracking-wider text-[var(--primary)] transition-all hover:bg-[var(--primary)] hover:text-white"
+              >
+                <Eye size={14} />
+                Preview
+              </button>
+            )}
+
+            {earned ? null : completedAll ? (
+              <AssessmentButton
+                category={category}
+                status={stats.testStatus}
+                onOpen={onOpenTest}
+                onView={onViewCertificate}
+                t={t}
+              />
+            ) : (
+              <span className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 text-[10px] font-bold text-[var(--text-secondary)]">
+                <BookOpen size={13} />
+                {stats.completed} / {stats.total} completed
+              </span>
+            )}
+          </div>
         </div>
       </div>
     </motion.div>
@@ -314,6 +318,8 @@ function LoadingState() {
 
 export default function CertificatesPage() {
   const { user, addToast } = useStore();
+
+  const isAdmin = String(user?.role || '').toLowerCase() === 'admin';
   const { t } = useTranslation();
 
   const [loading, setLoading] = useState(true);
@@ -464,6 +470,9 @@ export default function CertificatesPage() {
     return <LoadingState />;
   }
 
+  const previewEarned =
+    viewCertificate === 'ai' ? hasAI : hasCyber;
+
   return (
     <div className="space-y-7 pb-12">
       {/* Page heading */}
@@ -547,6 +556,7 @@ export default function CertificatesPage() {
             description={t('certificates.aiDesc')}
             stats={aiStats}
             earned={hasAI}
+            isAdmin={isAdmin}
             onOpenTest={handleOpenTest}
             onViewCertificate={setViewCertificate}
             t={t}
@@ -558,6 +568,7 @@ export default function CertificatesPage() {
             description={t('certificates.cyberDesc')}
             stats={cyberStats}
             earned={hasCyber}
+            isAdmin={isAdmin}
             onOpenTest={handleOpenTest}
             onViewCertificate={setViewCertificate}
             t={t}
@@ -592,11 +603,12 @@ export default function CertificatesPage() {
         </div>
       </motion.section>
 
+
       {/* Official certificate preview modal */}
       <AnimatePresence>
         {viewCertificate && (
           <motion.div
-            className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-black/65 p-3 backdrop-blur-sm sm:p-6"
+            className="fixed inset-0 z-70 flex items-center justify-center overflow-y-auto bg-black/65 p-3 backdrop-blur-sm sm:p-6"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -614,7 +626,7 @@ export default function CertificatesPage() {
               <div className="mb-4 flex items-center justify-between gap-3">
                 <div>
                   <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--primary)]">
-                    Official document
+                    Certificate design preview
                   </p>
                   <h2 className="mt-1 text-sm font-bold text-[var(--text-primary)]">
                     Certificate preview
@@ -649,7 +661,7 @@ export default function CertificatesPage() {
                 </div>
 
                 <div className="relative space-y-2">
-                  <h2 className="font-serif text-sm font-bold uppercase tracking-[0.16em] sm:text-lg">
+                  <h2 className="font-serif text-sm text-black font-bold uppercase tracking-[0.16em] sm:text-lg">
                     {t('certificates.printTitle')}
                   </h2>
 
@@ -698,25 +710,26 @@ export default function CertificatesPage() {
                 </div>
               </div>
 
-              <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-hover)]"
-                >
-                  <Printer size={15} />
-                  {t('certificates.printCredential')}
-                </button>
+              {previewEarned && (
+                <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-hover)]"
+                  >
+                    <Printer size={15} />
+                    {t('certificates.printCredential')}
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={handleDownloadPdf}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-white transition-all hover:opacity-90"
-                >
-                  <Download size={15} />
-                  Download PDF
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    onClick={handleDownloadPdf}
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-white transition-all hover:opacity-90"
+                  >
+                    <Download size={15} />
+                    Download PDF
+                  </button>
+                </div>)}
             </motion.div>
           </motion.div>
         )}
@@ -943,8 +956,12 @@ export default function CertificatesPage() {
                           Passing criteria
                         </p>
 
-                        <p className="mt-1 text-[10px] leading-5 text-[var(--text-secondary)]">
-                          You must score at least 70% on MCQ questions. Any short-answer responses will be manually graded by the Course Administrator.
+                        <p className="text-xs leading-6 text-[var(--text-secondary)]">
+                          You scored {testResult.submission.score}%.
+                          A minimum score of 70% is required to pass
+                          the assessment. If your assessment includes
+                          short-answer questions, the final result will
+                          depend on administrator grading.
                         </p>
                       </div>
                     </div>
@@ -1011,11 +1028,10 @@ export default function CertificatesPage() {
                                   return (
                                     <label
                                       key={optIdx}
-                                      className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-[11px] transition-all duration-200 ${
-                                        selected
-                                          ? 'border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]'
-                                          : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--primary)]/50 hover:bg-[var(--surface-hover)]'
-                                      }`}
+                                      className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-[11px] transition-all duration-200 ${selected
+                                        ? 'border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]'
+                                        : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--primary)]/50 hover:bg-[var(--surface-hover)]'
+                                        }`}
                                     >
                                       <input
                                         type="radio"
